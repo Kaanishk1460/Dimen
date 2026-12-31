@@ -22,6 +22,11 @@ SINGLE_CHAR_TOKENS = {
     ",": "COMMA",
     ";": "SEMICOLON",
     ":": "COLON",
+    "&": "AMPERSAND",
+    "|": "PIPE",
+    "<": "LT",
+    ">": "GT",
+    "!": "BANG",
 }
 
 
@@ -74,6 +79,7 @@ def tokenize(code: str):
 
         # Track newlines
         if ch == "\n":
+            tokens.append(Token("NEWLINE", None, line))
             line += 1
             pos += 1
             continue
