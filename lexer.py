@@ -1,11 +1,10 @@
 from dataclasses import dataclass
-
+from errors import LexerError
 @dataclass
 class Token:
     type: str
-    value: str
+    value: object
     line: int
-    column: int
 
 
 SINGLE_CHAR_TOKENS = {
@@ -16,6 +15,47 @@ SINGLE_CHAR_TOKENS = {
     "=": "EQUALS",
     "(": "LPAREN",
     ")": "RPAREN",
+    "{": "LBRACE",
+    "}": "RBRACE",
+    "[": "LBRACKET",
+    "]": "RBRACKET",
+    ",": "COMMA",
+    ";": "SEMICOLON",
+    ":": "COLON",
+}
+
+
+DOUBLE_CHAR_TOKENS = {
+    "==": "EQEQ",
+    "!=": "NOTEQ",
+    "<=": "LTEQ",
+    ">=": "GTEQ",
+    "&&": "ANDAND",
+    "||": "OROR",
+    "**": "DOUBLESTAR",
+}
+
+RESERVED_KEYWORDS = {
+    "import" : "IMPORT",
+    "range" : "RANGE",
+    "for" : "FOR",
+    "in" : "IN",
+    "if" : "IF",
+    "else" : "ELSE",
+    "while" : "WHILE",
+    "fn": "FN",
+    "return": "RETURN",
+    "pass": "PASS",
+    "global": "GLOBAL",
+    "try": "TRY",
+    "catch": "CATCH",
+    "throw": "THROW",
+    "true": "TRUE",
+    "false": "FALSE",
+    "null": "NULL",
+    "break": "BREAK",
+    "class": "CLASS",
+    "use": "USE",
 }
 
 def tokenize(code: str):
@@ -40,19 +80,31 @@ def tokenize(code: str):
 
         # Remove comments
         if ch == "#":
-            while pos < end and code[pos] != "\n":
-                pos += 1
-                line += 1
-            continue
+            if pos + 1 < end and code[pos + 1] == "#":
+                while pos < end and code[pos] != "\n":
+                    pos += 1
+                continue
+            raise LexerError('Unexpected character "#" in code.', line)
 
         # Handle digits and decimal points
         if ch.isdigit():
             start = pos
-            has_dot = False
-            while pos < end and (code[pos].isdigit() or (code[pos] == "." and not has_dot)):
-                if code[pos] == ".":
-                    has_dot = True
+
+            while pos < end and code[pos].isdigit():
                 pos += 1
+
+            has_dot = False
+            if pos < end and code[pos] == ".":
+                if pos + 1 >= end or not code[pos + 1].isdigit():
+                    raise LexerError("Invalid number format.", line)
+
+                has_dot = True
+                pos += 1
+
+                while pos < end and code[pos].isdigit():
+                    pos += 1
+                if pos < end and code[pos] == ".":
+                    raise LexerError("Invalid number format: multiple decimal points.", line)
             raw = code[start:pos]
             number = float(raw) if has_dot else int(raw)
 
@@ -65,17 +117,40 @@ def tokenize(code: str):
             while pos < end and (code[pos].isalnum() or code[pos] == "_"):
                 pos += 1
             raw = code[start:pos]
-            tokens.append(Token("IDENT", raw, line))
+
+            if raw in RESERVED_KEYWORDS:
+                tokens.append(Token(RESERVED_KEYWORDS[raw], raw, line))
+            else:
+                tokens.append(Token("IDENT", raw, line))
             continue
 
 
         # Handle single-character tokens
         if ch in SINGLE_CHAR_TOKENS:
+            # Check for double-character tokens
+            if pos + 1 < end:
+                two_char = code[pos:pos + 2]
+                if two_char in DOUBLE_CHAR_TOKENS:
+                    tokens.append(Token(DOUBLE_CHAR_TOKENS[two_char], two_char, line))
+                    pos += 2
+                    continue
             tokens.append(Token(SINGLE_CHAR_TOKENS[ch], ch, line))
             pos += 1
             continue
 
-        raise SyntaxError(f"Unexpected character '{ch!r}' at line {line}")
+        raise LexerError(f"Unexpected character {ch!r} in code.", line)
 
     tokens.append(Token("EOF", None, line))
     return tokens
+
+if __name__ == "__main__":
+    code = """
+    ## This is a comment
+    x = 42 m
+
+    y = 3.14 m
+    z = x + y
+    """
+    tokens = tokenize(code)
+    for token in tokens:
+        print(token)

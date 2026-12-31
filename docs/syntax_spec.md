@@ -31,7 +31,7 @@ x = 12 m ## distance in meters
 
 ## Numbers
 
-The initial syntax supports decimal integers and floating-point literals.
+The initial syntax supports integers and floating-point literals.
 
 Valid examples:
 
@@ -41,7 +41,21 @@ Valid examples:
 0.25
 ```
 
+A decimal point must have digits on both sides. Leading-decimal and
+trailing-decimal forms are not allowed.
+
+Invalid examples:
+
+```text
+.5
+1.
+1.2.3
+```
+
 Scientific notation may be added in a later language revision.
+
+The lexer emits numeric values as `NUMBER` tokens. It emits a `LexerError`
+for malformed or multiple-decimal numbers.
 
 ## Unit Literals
 
@@ -67,8 +81,13 @@ The following seven SI base units are planned:
 | `mol` | Mole |
 | `cd` | Candela |
 
-Units are metadata attached to numerical values. Unit names and compound units
-are resolved by the lexer and semantic analyzer.
+Units are metadata attached to numerical values. At the lexer stage, unit
+names are emitted as ordinary `IDENT` tokens. The parser and semantic analyzer
+will resolve these identifiers as unit names and convert them to the
+appropriate `Dimensions` exponents.
+
+A single `#` character is not a comment marker and is rejected by the lexer.
+Only `##` begins a comment.
 
 Compound units may use `/`, `*`, and integer powers.
 
@@ -126,6 +145,10 @@ Dimen supports the following operators:
 | `*` | Multiplication |
 | `/` | Division |
 | `**` | Exponentiation |
+
+The lexer emits `**` as a single `DOUBLESTAR` token. Reserved words that are
+not yet implemented in the parser may already be recognized as keyword tokens;
+they do not affect the current arithmetic syntax.
 
 The planned precedence is:
 
@@ -282,11 +305,20 @@ subtracted. A conforming implementation must report a compile-time
 The syntax specification is ahead of the implementation. The repository
 currently has:
 
-- A basic `Token` and lexer scaffold
+- A `Token` type and lexer
+- Line tracking for lexer diagnostics
+- `##` comments and `LexerError` handling
+- Integer and decimal `NUMBER` tokens
+- A single `DOUBLESTAR` token for `**`
+- Identifier and reserved-keyword tokenization
 - A `Dimensions` exponent-vector class
 - A `NumericDimensions` quantity class
 - Addition, subtraction, multiplication, and division
 - Scalar and reverse scalar operations
 - Basic dimensional-mismatch exceptions
 
-The lexer and parser do not yet implement this full syntax.
+Column tracking is planned for a later lexer revision. The lexer currently
+passes the seven SI unit names to the parser as `IDENT` tokens.
+
+The parser and semantic analyzer do not yet implement this full syntax.
+
