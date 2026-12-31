@@ -1,0 +1,2 @@
+class DimensionMismatchError(Exception):
+    pass
