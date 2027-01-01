@@ -19,14 +19,14 @@ A comment starts with `##`. Everything from `##` to the end of the line is ignor
 
 ```dimx
 ## This is a comment
-x = 12 m
+x = 12 <m>
 ```
 
 Comments do not need to begin at the start of the source line. Inline comments
 are also allowed.
 
 ```dimx
-x = 12 m ## distance in meters
+x = 12 <m> ## distance in meters
 ```
 
 ## Numbers
@@ -59,14 +59,12 @@ for malformed or multiple-decimal numbers.
 
 ## Unit Literals
 
-A number and a unit may be written with or without whitespace between them.
+Units are attached to quantities with `<...>` syntax.
 
 ```dimx
-12m
-12 m
-12 m / 5 s
-12m/5s
-12m /5 s
+12 <m>
+12.5 <kg>
+89 <m / s>
 ```
 
 The following seven SI base units are planned:
@@ -92,23 +90,38 @@ Only `##` begins a comment.
 Compound units may use `/`, `*`, and integer powers.
 
 ```dimx
-10 m / 2 s
-3 kg * 4 m
-5 m / s
-6 m**2
-4 s**-1
+10 <m / s>
+3 <kg * m>
+5 <m>
+6 <m ** 2>
+4 <s ** -1>
 ```
 
-Whitespace does not change the meaning of an expression.
+Unit expressions may also use parentheses:
+
+```dimx
+5 <(kg * m) / s ** 2>
+```
+
+Whitespace does not change the meaning of a unit expression.
+
+An existing AST node or parenthesized expression may be followed by a unit:
+
+```dimx
+g = 9.8 <m / s ** 2>
+t = 2 <s>
+speed = (g * t) <m / s>
+x = 10 <m>
+```
 
 ## Variables and Assignment
 
 Variables are assigned using `=`.
 
 ```dimx
-distance = 89 m
-time = 25 s
-speed = 89 m / 25 s
+distance = 89 <m>
+time = 25 <s>
+speed = 89 <m / s>
 ```
 
 Variable names start with a letter or underscore and may contain letters,
@@ -127,12 +140,16 @@ A source file is a sequence of statements. Each statement occupies one line.
 
 ```dimx
 ## Calculate an average speed
-distance = 100 m
-time = 20 s
+distance = 100 <m>
+time = 20 <s>
 speed = distance / time
 ```
 
-Semicolons are not part of the syntax.
+Statements may be separated by a newline or a semicolon.
+
+```dimx
+x = 10 <m>; y = 2 <s>
+```
 
 ## Arithmetic Operators
 
@@ -150,22 +167,72 @@ The lexer emits `**` as a single `DOUBLESTAR` token. Reserved words that are
 not yet implemented in the parser may already be recognized as keyword tokens;
 they do not affect the current arithmetic syntax.
 
-The planned precedence is:
+The parser precedence is:
 
-1. Parentheses
+1. Parentheses and primary expressions
 2. Unary `+` and `-`
 3. `**`
 4. `*` and `/`
 5. `+` and `-`
+6. Comparisons
+
+Unary operators bind below exponentiation, so `-2 ** 2` means `-(2 ** 2)`.
+The `**` operator is right-associative.
 
 Multiplication and division are left-associative.
 
 ```dimx
-result = 10 m * 2 s
-result = 10 m / 2 s
-result = 10 m / (2 s)
-result = 10 m + 4 m
-result = -(10 m)
+result = 10 <m> * 2 <s>
+result = 10 <m> / 2 <s>
+result = 10 <m> / (2 <s>)
+result = 10 <m> + 4 <m>
+result = -(10 <m>)
+result = -2 ** 2
+result = 2 ** 3 ** 2
+```
+
+## Comparison Operators
+
+Dimen supports comparison expressions:
+
+| Operator | Meaning |
+| --- | --- |
+| `==` | Equal |
+| `!=` | Not equal |
+| `<` | Less than |
+| `<=` | Less than or equal |
+| `>` | Greater than |
+| `>=` | Greater than or equal |
+
+Comparisons currently have lower precedence than addition and subtraction.
+
+```dimx
+x = 10 <m>
+same = x == 10 <m>
+larger = x > 5 <m>
+```
+
+Unit annotations use `<...>`, so unit expressions must remain unambiguous
+from comparison operators.
+
+## Strings and Boolean Literals
+
+String literals may use double or single quotes.
+
+```dimx
+message = "hello"
+label = 'speed'
+```
+
+Supported escape sequences are `\"`, `\'`, `\\`, `\n`, `\t`, and `\r`.
+Unterminated strings, unterminated escape sequences, and unknown escapes
+produce lexer errors.
+
+Boolean literals are:
+
+```dimx
+yes = true
+no = false
 ```
 
 ## Dimensional Rules
@@ -196,7 +263,7 @@ length / time  -> length * time^-1
 For numeric values, quantity multiplication also multiplies the numerical values.
 
 ```dimx
-area = 5 m * 4 m
+area = 5 <m> * 4 <m>
 ## area is 20 m^2
 ```
 
@@ -204,7 +271,7 @@ Multiplying a quantity by a dimensionless scalar changes the numerical value but
 preserves its dimensions.
 
 ```dimx
-scaled = 3 * 12 m
+scaled = 3 * 12 <m>
 ## scaled is 36 m
 ```
 
@@ -214,10 +281,10 @@ Division subtracts the right quantity's dimension exponents from the left
 quantity's dimension exponents.
 
 ```dimx
-speed = 100 m / 5 s
+speed = 100 <m> / 5 <s>
 ## speed has dimensions length / time
 
-time = 100 m / 10 m/s
+time = 100 <m> / 10 <m / s>
 ## time has dimensions time
 ```
 
@@ -230,15 +297,15 @@ Addition and subtraction require exactly matching dimensions.
 Valid:
 
 ```dimx
-total = 10 m + 5 m
-difference = 10 s - 3 s
+total = 10 <m> + 5 <m>
+difference = 10 <s> - 3 <s>
 ```
 
 Invalid:
 
 ```dimx
-invalid = 10 m + 5 s
-invalid = 10 kg - 3 m
+invalid = 10 <m> + 5 <s>
+invalid = 10 <kg> - 3 <m>
 ```
 
 The compiler raises a dimensional-mismatch error for these expressions.
@@ -249,7 +316,7 @@ A value without a unit has all dimension exponents set to zero. It is
 dimensionless and may participate in scalar arithmetic.
 
 ```dimx
-ratio = 10 m / 5 m
+ratio = 10 <m> / 5 <m>
 ## ratio is dimensionless
 ```
 
@@ -258,42 +325,42 @@ ratio = 10 m / 5 m
 Integer exponents are allowed on units and compound unit expressions.
 
 ```dimx
-area = 10 m**2
-frequency = 5 s**-1
-speed_squared = 10 m**2 / s**2
+area = 10 <m ** 2>
+frequency = 5 <s ** -1>
+speed_squared = 10 <m ** 2 / s ** 2>
 ```
 
-The exponent operator is not yet implemented and is reserved for parser and
-semantic-analyzer work.
+Unit exponent bases support integer exponents, including negative integer
+exponents.
 
 ## Examples
 
 ### Valid
 
 ```dimx
-distance = 120 m
-time = 2 s
+distance = 120 <m>
+time = 2 <s>
 speed = distance / time
 ```
 
 ```dimx
-mass = 5 kg
-acceleration = 3 m / s**2
+mass = 5 <kg>
+acceleration = 3 <m / s ** 2>
 force = mass * acceleration
 ```
 
 ```dimx
-length = 10 m
-width = 4 m
+length = 10 <m>
+width = 4 <m>
 area = length * width
 ```
 
 ### Invalid
 
 ```dimx
-bad = 10 m + 5 s
-bad = 10 kg - 2 m
-bad = 3 m + 2 kg
+bad = 10 <m> + 5 <s>
+bad = 10 <kg> - 2 <m>
+bad = 3 <m> + 2 <kg>
 ```
 
 These expressions contain dimensions that cannot be meaningfully added or
@@ -302,8 +369,7 @@ subtracted. A conforming implementation must report a compile-time
 
 ## Current Implementation Status
 
-The syntax specification is ahead of the implementation. The repository
-currently has:
+The repository currently has:
 
 - A `Token` type and lexer
 - Line tracking for lexer diagnostics
@@ -311,6 +377,13 @@ currently has:
 - Integer and decimal `NUMBER` tokens
 - A single `DOUBLESTAR` token for `**`
 - Identifier and reserved-keyword tokenization
+- String literals with double and single quotes
+- String escape-sequence and unterminated-string handling
+- `NEWLINE` and semicolon statement separators
+- A recursive-descent parser
+- Assignment, expression, comparison, and quantity AST nodes
+- Unit AST nodes for identifiers, compound units, multiplication, division,
+  parentheses, and integer powers
 - A `Dimensions` exponent-vector class
 - A `NumericDimensions` quantity class
 - Addition, subtraction, multiplication, and division

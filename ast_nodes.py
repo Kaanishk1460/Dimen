@@ -28,7 +28,8 @@ class UnaryExpr:
 
 @dataclass(slots=True)
 class NumberLiteral:
-    value: float
+    value: float | int
+    line: int
 
 @dataclass(slots=True)
 class IdentExpr:
@@ -43,6 +44,7 @@ class ExprStmt:
 @dataclass(slots=True)
 class BoolLiteral:
     value: bool
+    line: int
 
 @dataclass(slots=True)
 class StringLiteral:
@@ -50,7 +52,25 @@ class StringLiteral:
     line: int
 
 @dataclass(slots=True)
-class UnitLiteral:
-    value: str
-    unit: str
+class UnitIdent:
+    name: str
+    line: int
+
+@dataclass(slots=True)
+class UnitBinaryExpr:
+    left: object
+    operator: str
+    right: object
+    line: int
+
+@dataclass(slots=True)
+class UnitPowerExpr:
+    base: object
+    exponent: int
+    line: int
+
+@dataclass(slots=True)
+class QuantityExpr:
+    value: object
+    unit: object
     line: int

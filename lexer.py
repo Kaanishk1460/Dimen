@@ -65,7 +65,7 @@ class TokenType(IntEnum):
 
 @dataclass(slots=True)
 class Token:
-    type: str
+    type: TokenType
     value: object
     line: int
 
@@ -142,7 +142,7 @@ def tokenize(code: str):
     line = 1
     tokens = []
     end = len(code)
-    
+
     append = tokens.append
 
     while pos < end:

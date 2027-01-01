@@ -117,5 +117,7 @@ class NumericDimensions:
     def __str__(self):
         return f"{self.value} [{self.dimensions}]"
 
-quantity = NumericDimensions(192, Dimensions(length=1))
-print(2*quantity)  
+
+if __name__ == "__main__":
+    quantity = NumericDimensions(192, Dimensions(length=1))
+    print(2*quantity)  
