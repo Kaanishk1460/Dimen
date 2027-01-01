@@ -18,5 +18,7 @@ class ParserError(DimenError):
 class SemanticError(DimenError):
     pass
 class DimensionMismatchError(DimenError):
-    def __init__(self, message, line=None):
-        super().__init__(message, line)
+    pass
+
+class CodeGenError(DimenError):
+    pass
