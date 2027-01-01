@@ -10,12 +10,13 @@ class DimenError(Exception):
         return f"{self.__class__.__name__}: {self.message}"
 
 class LexerError(DimenError):
-    def __init__(self, message, line=None):
-        super().__init__(message, line)
+    pass
 
 class ParserError(DimenError):
-    def __init__(self, message, line=None):
-        super().__init__(message, line)
+    pass
+
+class SemanticError(DimenError):
+    pass
 class DimensionMismatchError(DimenError):
     def __init__(self, message, line=None):
         super().__init__(message, line)
