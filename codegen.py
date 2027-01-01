@@ -16,6 +16,7 @@ C_TYPE_MAP = {
 class CCodeGenerator:
     program: Program
     symbols: dict[str, DimType]
+    expr_types: dict[int, DimType] = field(default_factory=dict)
     _declared: set[str] = field(init=False, default_factory=set)
     _dispatch: dict[type, callable] = field(init=False, default_factory=dict)
     _uses_pow: bool = field(init=False, default=False)
@@ -32,6 +33,7 @@ class CCodeGenerator:
             BoolLiteral,
             StringLiteral,
             QuantityExpr,
+            CallExpr
         ):
             self._dispatch[cls] = getattr(self, f"gen_{cls.__name__}")
 
@@ -135,6 +137,29 @@ class CCodeGenerator:
             return f"pow({left_c}, {right_c})"
         return f"({left_c} {op} {right_c})"
 
+    # Functions
+    def gen_CallExpr(self, node: CallExpr) -> str:
+        if node.callee == "printl":
+            fmt_parts = []
+            c_args = []
+            for arg in node.args:
+                arg_c = self.gen(arg)
+                arg_type = self.expr_types[id(arg)]
+                if arg_type.kind == "quantity":
+                    fmt_parts.append("%g")
+                    c_args.append(arg_c)
+                elif arg_type.kind == "bool":
+                    fmt_parts.append("%s")
+                    c_args.append(f'({arg_c} ? "true" : "false")')
+                elif arg_type.kind == "string":
+                    fmt_parts.append("%s")
+                    c_args.append(arg_c)
+            fmt_str = " ".join(fmt_parts) + "\\n"
+            joined_args = ", ".join(c_args)
+            return f'printf("{fmt_str}", {joined_args})'
+        raise CodeGenError(f"Unsupported function '{node.callee}'", node.line)
+
+
 def compile_and_run(c_source: str) -> str:
     """Writes C code to a temp file, compiles with gcc -O2, and runs it."""
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -157,23 +182,19 @@ if __name__ == "__main__":
 
     code = """
     g = 9.80665 <m / s ** 2>
-    mass = 2.5 <kg>
-    v0 = 45.0 <m / s>
     t = 3.2 <s>
-
-    y = v0 * t - 0.5 * g * t ** 2
-    pe = mass * g * y
-    ke = 0.5 * mass * v0 ** 2
-    total_e = pe + ke
-    ok = total_e >= 2500.0 <kg * m ** 2 / s ** 2>
+    y = 0.5 * g * t ** 2
+    printl("Fall distance (m):", y)
+    printl("Over 50m?", y > 50.0 <m>)
     """
 
     ast = Parser(tokenize(code)).parse()
-    symbols = SemanticAnalyzer(ast).analyze()
-    c_code = CCodeGenerator(ast, symbols).generate()
+    analyzer = SemanticAnalyzer(ast)
+    symbols = analyzer.analyze()
+    c_code = CCodeGenerator(ast, symbols, analyzer.expr_types).generate()
 
     print("--- Generated C Code ---")
     print(c_code)
-    compile_and_run(c_code)
-    print("Compiled and ran with gcc cleanly!")
+    print("--- Program Output ---")
+    print(compile_and_run(c_code))
 

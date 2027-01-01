@@ -74,3 +74,9 @@ class QuantityExpr:
     value: object
     unit: object
     line: int
+
+@dataclass(slots=True)
+class CallExpr:
+    callee: str
+    args: list
+    line: int

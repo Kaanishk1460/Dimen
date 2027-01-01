@@ -157,7 +157,19 @@ class Parser:
 
         if t == TokenType.IDENT:
             self.advance()
-            return self._maybe_attach_unit(IdentExpr(name=tok.value, line=tok.line), tok.line)
+            if self.tok.type == TokenType.LPAREN:
+                self.advance()
+                args = []
+                if self.tok.type != TokenType.RPAREN:
+                    args.append(self.parse_expression())
+                    while self.tok.type == TokenType.COMMA:
+                        self.advance()
+                        args.append(self.parse_expression())
+                self.expect(TokenType.RPAREN, "Expected ')' after arguments")
+                node = CallExpr(callee=tok.value, args=args, line=tok.line)
+            else:
+                node = IdentExpr(name=tok.value, line=tok.line)
+            return self._maybe_attach_unit(node, tok.line)
 
         if t == TokenType.TRUE:
             self.advance()

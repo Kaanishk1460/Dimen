@@ -32,6 +32,7 @@ class SemanticAnalyzer:
     program: Program
     symbols: dict[str, DimType] = field(default_factory=dict)
     _dispatch: dict[type, callable] = field(init=False, default_factory=dict)
+    expr_types: dict[int, DimType] = field(default_factory=dict)
 
     def __post_init__(self):
         for cls in (
@@ -48,6 +49,7 @@ class SemanticAnalyzer:
             UnitIdent,
             UnitBinaryExpr,
             UnitPowerExpr,
+            CallExpr
         ):
             self._dispatch[cls] = getattr(self, f"visit_{cls.__name__}")
 
@@ -226,6 +228,21 @@ class SemanticAnalyzer:
                 node.line,
             )
         raise SemanticError(f"Unknown binary operator '{op}'", node.line)
+
+    # Functions
+    def visit_CallExpr(self, node: CallExpr) -> DimType:
+        if node.callee == "printl":
+            if not node.args:
+                raise SemanticError("printl() requires at least 1 argument", node.line)
+            for arg  in node.args:
+                arg_type = self.visit(arg)
+                if arg_type.kind == "unit":
+                    raise SemanticError("Cannot print a standalone unit type", arg.line)
+                self.expr_types[id(arg)] = arg_type
+            return SCALAR_TYPE
+        raise SemanticError(f"Undefined function '{node.callee}'", node.line)
+
+
 
     def _extract_int_exponent(self, expr) -> int | None:
         if isinstance(expr, NumberLiteral) and isinstance(expr.value, int):
