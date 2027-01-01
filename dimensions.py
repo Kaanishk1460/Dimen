@@ -1,14 +1,17 @@
 from errors import DimensionMismatchError
+from dataclasses import dataclass
 
+
+@dataclass(frozen=True, slots=True)
 class Dimensions:
-    def __init__(self, time=0, length=0, mass=0, current=0, temperature=0, amount=0, luminous_intensity=0):
-        self.time = time
-        self.length = length
-        self.mass = mass
-        self.current = current
-        self.temperature = temperature
-        self.amount = amount
-        self.luminous_intensity = luminous_intensity
+    time: int = 0
+    length: int = 0
+    mass: int = 0
+    current: int = 0
+    temperature: int = 0
+    amount: int = 0
+    luminous_intensity: int = 0
+
     def __add__(self, other):
         return Dimensions(
             self.time + other.time,
@@ -29,6 +32,19 @@ class Dimensions:
             self.amount - other.amount,
             self.luminous_intensity - other.luminous_intensity
         )
+
+    # Inside Dimensions in dimensions.py:
+    def __pow__(self, exponent: int):
+        return Dimensions(
+            self.time * exponent,
+            self.length * exponent,
+            self.mass * exponent,
+            self.current * exponent,
+            self.temperature * exponent,
+            self.amount * exponent,
+            self.luminous_intensity * exponent,
+        )
+
 
     def __eq__(self, value):
         if not isinstance(value, Dimensions):
@@ -116,6 +132,9 @@ class NumericDimensions:
         return f"{self.value} [{self.dimensions}]"
     def __str__(self):
         return f"{self.value} [{self.dimensions}]"
+
+
+DIMENSIONLESS = Dimensions()
 
 
 if __name__ == "__main__":
