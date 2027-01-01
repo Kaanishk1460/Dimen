@@ -117,6 +117,49 @@ def tokenize(code: str):
             tokens.append(Token("NUMBER", number, line))
             continue
 
+        if ch in ("\"", "'"):
+            quote = ch
+            pos += 1
+            characters = []
+            escapes = {
+                "n": "\n",
+                "t": "\t",
+                "r": "\r",
+                "\"": "\"",
+                "'": "'",
+                "\\": "\\",
+            }
+
+            while pos < end and code[pos] != quote:
+                if code[pos] == "\n":
+                    raise LexerError("Unterminated string literal.", line)
+
+                if code[pos] == "\\":
+                    pos += 1
+                    if pos >= end:
+                        raise LexerError("Unterminated escape sequence.", line)
+
+                    escaped = code[pos]
+                    if escaped not in escapes:
+                        raise LexerError(
+                            f"Unknown escape sequence '\\{escaped}'.",
+                            line,
+                        )
+
+                    characters.append(escapes[escaped])
+                    pos += 1
+                    continue
+
+                characters.append(code[pos])
+                pos += 1
+
+            if pos >= end:
+                raise LexerError("Unterminated string literal.", line)
+
+            raw = "".join(characters)
+            tokens.append(Token("STRING", raw, line))
+            pos += 1
+            continue
         # Identifiers / Unit names / words
         if ch.isalpha() or ch == "_":
             start = pos
