@@ -1,6 +1,69 @@
 from dataclasses import dataclass
 from errors import LexerError
-@dataclass
+from enum import IntEnum, auto
+
+class TokenType(IntEnum):
+
+    # Literals & special tokens
+    NUMBER = auto()
+    STRING = auto()
+    IDENT = auto()
+    NEWLINE = auto()
+    EOF = auto()
+
+    # Single char tokens
+    MINUS = auto()
+    PLUS = auto()
+    STAR = auto()
+    SLASH = auto()
+    EQUALS = auto()
+    LPAREN = auto()
+    RPAREN = auto()
+    LBRACE = auto()
+    RBRACE = auto()
+    LBRACKET = auto()
+    RBRACKET = auto()
+    COMMA = auto()
+    SEMICOLON = auto()
+    COLON = auto()
+    AMPERSAND = auto()
+    PIPE = auto()
+    LT = auto()
+    GT = auto()
+    BANG = auto()
+
+    # Double char tokens
+    EQEQ = auto()
+    NOTEQ = auto()
+    LTEQ = auto()
+    GTEQ = auto()
+    ANDAND = auto()
+    OROR = auto()
+    DOUBLESTAR = auto()
+
+    #Reserved keywords
+    IMPORT = auto()
+    RANGE = auto()
+    FOR = auto()
+    IN = auto()
+    IF = auto()
+    ELSE = auto()
+    WHILE = auto()
+    FN = auto()
+    RETURN = auto()
+    PASS = auto()
+    GLOBAL = auto()
+    TRY = auto()
+    CATCH = auto()
+    THROW = auto()
+    TRUE = auto()
+    FALSE = auto()
+    NULL = auto()
+    BREAK = auto()
+    CLASS = auto()
+    USE = auto()
+
+@dataclass(slots=True)
 class Token:
     type: str
     value: object
@@ -8,60 +71,70 @@ class Token:
 
 
 SINGLE_CHAR_TOKENS = {
-    "+": "PLUS",
-    "-": "MINUS",
-    "*": "STAR",
-    "/": "SLASH",
-    "=": "EQUALS",
-    "(": "LPAREN",
-    ")": "RPAREN",
-    "{": "LBRACE",
-    "}": "RBRACE",
-    "[": "LBRACKET",
-    "]": "RBRACKET",
-    ",": "COMMA",
-    ";": "SEMICOLON",
-    ":": "COLON",
-    "&": "AMPERSAND",
-    "|": "PIPE",
-    "<": "LT",
-    ">": "GT",
-    "!": "BANG",
+    "+": TokenType.PLUS,
+    "-": TokenType.MINUS,
+    "*": TokenType.STAR,
+    "/": TokenType.SLASH,
+    "=": TokenType.EQUALS,
+    "(": TokenType.LPAREN,
+    ")": TokenType.RPAREN,
+    "{": TokenType.LBRACE,
+    "}": TokenType.RBRACE,
+    "[": TokenType.LBRACKET,
+    "]": TokenType.RBRACKET,
+    ",": TokenType.COMMA,
+    ";": TokenType.SEMICOLON,
+    ":": TokenType.COLON,
+    "&": TokenType.AMPERSAND,
+    "|": TokenType.PIPE,
+    "<": TokenType.LT,
+    ">": TokenType.GT,
+    "!": TokenType.BANG,
 }
 
 
 DOUBLE_CHAR_TOKENS = {
-    "==": "EQEQ",
-    "!=": "NOTEQ",
-    "<=": "LTEQ",
-    ">=": "GTEQ",
-    "&&": "ANDAND",
-    "||": "OROR",
-    "**": "DOUBLESTAR",
+    "==": TokenType.EQEQ,
+    "!=": TokenType.NOTEQ,
+    "<=": TokenType.LTEQ,
+    ">=": TokenType.GTEQ,
+    "&&": TokenType.ANDAND,
+    "||": TokenType.OROR,
+    "**": TokenType.DOUBLESTAR,
 }
 
+
 RESERVED_KEYWORDS = {
-    "import" : "IMPORT",
-    "range" : "RANGE",
-    "for" : "FOR",
-    "in" : "IN",
-    "if" : "IF",
-    "else" : "ELSE",
-    "while" : "WHILE",
-    "fn": "FN",
-    "return": "RETURN",
-    "pass": "PASS",
-    "global": "GLOBAL",
-    "try": "TRY",
-    "catch": "CATCH",
-    "throw": "THROW",
-    "true": "TRUE",
-    "false": "FALSE",
-    "null": "NULL",
-    "break": "BREAK",
-    "class": "CLASS",
-    "use": "USE",
+    "import" : TokenType.IMPORT,
+    "range" : TokenType.RANGE,
+    "for" : TokenType.FOR,
+    "in" : TokenType.IN,
+    "if" : TokenType.IF,
+    "else" : TokenType.ELSE,
+    "while" : TokenType.WHILE,
+    "fn": TokenType.FN,
+    "return": TokenType.RETURN,
+    "pass": TokenType.PASS,
+    "global": TokenType.GLOBAL,
+    "try": TokenType.TRY,
+    "catch": TokenType.CATCH,
+    "throw": TokenType.THROW,
+    "true": TokenType.TRUE,
+    "false": TokenType.FALSE,
+    "null": TokenType.NULL,
+    "break": TokenType.BREAK,
+    "class": TokenType.CLASS,
+    "use": TokenType.USE,
 }
+
+ESCAPES = {
+                "n": "\n",
+                "t": "\t",
+                "r": "\r",
+                "\"": "\"",
+                "'": "'",
+                "\\": "\\",
+            }
 
 def tokenize(code: str):
     
@@ -69,6 +142,9 @@ def tokenize(code: str):
     line = 1
     tokens = []
     end = len(code)
+    
+    append = tokens.append
+
     while pos < end:
         ch = code[pos]
 
@@ -79,7 +155,7 @@ def tokenize(code: str):
 
         # Track newlines
         if ch == "\n":
-            tokens.append(Token("NEWLINE", None, line))
+            append(Token(TokenType.NEWLINE, None, line))
             line += 1
             pos += 1
             continue
@@ -114,21 +190,13 @@ def tokenize(code: str):
             raw = code[start:pos]
             number = float(raw) if has_dot else int(raw)
 
-            tokens.append(Token("NUMBER", number, line))
+            append(Token(TokenType.NUMBER, number, line))
             continue
 
         if ch in ("\"", "'"):
             quote = ch
             pos += 1
             characters = []
-            escapes = {
-                "n": "\n",
-                "t": "\t",
-                "r": "\r",
-                "\"": "\"",
-                "'": "'",
-                "\\": "\\",
-            }
 
             while pos < end and code[pos] != quote:
                 if code[pos] == "\n":
@@ -140,13 +208,13 @@ def tokenize(code: str):
                         raise LexerError("Unterminated escape sequence.", line)
 
                     escaped = code[pos]
-                    if escaped not in escapes:
+                    if escaped not in ESCAPES:
                         raise LexerError(
                             f"Unknown escape sequence '\\{escaped}'.",
                             line,
                         )
 
-                    characters.append(escapes[escaped])
+                    characters.append(ESCAPES[escaped])
                     pos += 1
                     continue
 
@@ -157,7 +225,7 @@ def tokenize(code: str):
                 raise LexerError("Unterminated string literal.", line)
 
             raw = "".join(characters)
-            tokens.append(Token("STRING", raw, line))
+            append(Token(TokenType.STRING, raw, line))
             pos += 1
             continue
         # Identifiers / Unit names / words
@@ -167,10 +235,7 @@ def tokenize(code: str):
                 pos += 1
             raw = code[start:pos]
 
-            if raw in RESERVED_KEYWORDS:
-                tokens.append(Token(RESERVED_KEYWORDS[raw], raw, line))
-            else:
-                tokens.append(Token("IDENT", raw, line))
+            append(Token(RESERVED_KEYWORDS.get(raw, TokenType.IDENT), raw, line))
             continue
 
 
@@ -180,16 +245,16 @@ def tokenize(code: str):
             if pos + 1 < end:
                 two_char = code[pos:pos + 2]
                 if two_char in DOUBLE_CHAR_TOKENS:
-                    tokens.append(Token(DOUBLE_CHAR_TOKENS[two_char], two_char, line))
+                    append(Token(DOUBLE_CHAR_TOKENS[two_char], two_char, line))
                     pos += 2
                     continue
-            tokens.append(Token(SINGLE_CHAR_TOKENS[ch], ch, line))
+            append(Token(SINGLE_CHAR_TOKENS[ch], ch, line))
             pos += 1
             continue
 
         raise LexerError(f"Unexpected character {ch!r} in code.", line)
 
-    tokens.append(Token("EOF", None, line))
+    append(Token(TokenType.EOF, None, line))
     return tokens
 
 if __name__ == "__main__":
