@@ -16,8 +16,12 @@ jobs:
         include:
           - runner: ubuntu-latest
             artifact: dimen-linux-x64
+          - runner: ubuntu-24.04-arm
+            artifact: dimen-linux-arm64
           - runner: windows-latest
             artifact: dimen-windows-x64.exe
+          - runner: windows-11-arm
+            artifact: dimen-windows-arm64.exe
           - runner: macos-latest
             artifact: dimen-macos-arm64
           - runner: macos-15-intel
