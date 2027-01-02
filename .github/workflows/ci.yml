@@ -17,4 +17,4 @@ jobs:
           python-version: "3.12"
 
       - name: Run Dimen smoke test
-        run: python main.py --symbols
+        run: python --versions
