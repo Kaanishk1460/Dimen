@@ -1,0 +1,67 @@
+name: Build & Release Dimen
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            artifact: dimen-linux-x64
+          - runner: windows-latest
+            artifact: dimen-windows-x64.exe
+          - runner: macos-latest
+            artifact: dimen-macos-arm64
+          - runner: macos-15-intel
+            artifact: dimen-macos-x64
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Nuitka
+        run: python -m pip install --upgrade pip nuitka zstandard
+
+      - name: Compile with Nuitka
+        run: |
+          python -m nuitka \
+            --mode=onefile \
+            --follow-imports \
+            --assume-yes-for-downloads \
+            --output-filename="${{ matrix.artifact }}" \
+            main.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* \
+            --title "${{ github.ref_name }}" \
+            --generate-notes
