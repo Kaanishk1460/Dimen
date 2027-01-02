@@ -69,6 +69,9 @@ class TokenType(IntEnum):
     AND = auto()
     OR = auto()
     NOT = auto()
+    LET = auto()
+    VAR = auto()
+
 
 SINGLE_CHARACTER_LOOKUP = {
     '(': TokenType.LPAREN,
@@ -125,5 +128,7 @@ RESERVED = {
     'false': TokenType.BOOL_LIT,
     'and': TokenType.AND,
     'or': TokenType.OR,
-    'not': TokenType.NOT
+    'not': TokenType.NOT,
+    'let': TokenType.LET,
+    'var': TokenType.VAR
 }
