@@ -36,15 +36,7 @@ jobs:
         run: python -m pip install --upgrade pip nuitka zstandard
 
       - name: Compile with Nuitka
-        shell: bash
-        run: |
-          python -m nuitka \
-            --mode=onefile \
-            --follow-imports \
-            --assume-yes-for-downloads \
-            --output-filename="${{ matrix.artifact }}" \
-            main.py
-
+        run: python -m nuitka --mode=onefile --follow-imports --assume-yes-for-downloads --output-filename="${{ matrix.artifact }}" main.py
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
