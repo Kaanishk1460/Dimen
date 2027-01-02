@@ -1,0 +1,10 @@
+# Compiled executables & Nuitka build artifacts
+dimen
+dimen.exe
+calculator
+calculator.exe
+*.build/
+*.dist/
+*.onefile-build/
+__pycache__/
+*.pyc

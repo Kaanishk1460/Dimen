@@ -1,0 +1,122 @@
+## ==========================================================
+## Dimen Multi-Domain Physics & Engineering Calculator
+## Run with: python main.py calculator.dm --symbols
+## ==========================================================
+
+title = "Dimen Engineering Calculator v1"
+si_only = true
+printl(title, "| SI base-unit mode:", si_only)
+
+## ----------------------------------------------------------
+## 1. Kinematics & Projectile Calculator
+## ----------------------------------------------------------
+g = 9.80665 <m / s ** 2>
+v0 = 42.0 <m / s>
+cos_angle = 0.866025
+sin_angle = 0.5
+y0 = 10.0 <m>
+t = 2.5 <s>
+
+vx = v0 * cos_angle
+vy0 = v0 * sin_angle
+x = vx * t
+y = y0 + vy0 * t - 0.5 * g * t ** 2
+vy = vy0 - g * t
+
+## Dimensionless ratio raised to 0.5 exercises math.h pow()
+speed_ratio_sq = (vx ** 2 + vy ** 2) / (1.0 <m ** 2 / s ** 2>)
+speed_mag = (speed_ratio_sq ** 0.5) <m / s>
+
+printl("--- 1. Kinematics ---")
+printl("Horizontal x (m):", x, "| Height y (m):", y)
+printl("Speed magnitude (m/s):", speed_mag)
+printl("Still airborne?", y > 0.0 <m>)
+printl("Ascending?", vy > 0.0 <m / s>)
+
+## ----------------------------------------------------------
+## 2. Mechanics, Work, Energy & Power Calculator
+## ----------------------------------------------------------
+mass = 12.5 <kg>
+displacement = 8.0 <m>
+stroke_time = 4.0 <s>
+
+weight = mass * g
+work = weight * displacement
+power = work / stroke_time
+ke = 0.5 * mass * speed_mag ** 2
+pe = mass * g * y
+total_energy = ke + pe
+
+## Reassigning a quantity variable in place
+accumulator = 0.0 <kg * m ** 2 / s ** 2>
+accumulator = accumulator + ke
+accumulator = accumulator + pe
+
+printl("--- 2. Mechanics & Energy ---")
+printl("Weight (kg*m/s^2):", weight)
+printl("Work (kg*m^2/s^2):", work, "| Power (kg*m^2/s^3):", power)
+printl("Total energy matches accumulator?", total_energy == accumulator)
+printl("Within 25 kJ limit?", total_energy <= 25000.0 <kg * m ** 2 / s ** 2>)
+
+## ----------------------------------------------------------
+## 3. Fluids, Hydrostatics & Oscillator Calculator
+## ----------------------------------------------------------
+rho = 998.0 <kg / m ** 3>
+depth = 15.0 <m>
+pipe_area = 0.04 <m ** 2>
+flow_speed = 3.5 <m / s>
+
+pressure = rho * g * depth
+vol_flow = pipe_area * flow_speed
+mass_flow = rho * vol_flow
+
+## Negative exponents and inverted unit expressions
+freq = 50.0 <s ** -1>
+period = freq ** -1
+omega = 6.283185 * freq
+
+printl("--- 3. Fluids & Oscillations ---")
+printl("Gauge pressure (Pa in SI):", pressure)
+printl("Volume flow (m^3/s):", vol_flow, "| Mass flow (kg/s):", mass_flow)
+printl("Period (s):", period, "| Angular freq (rad/s):", omega)
+printl("Non-zero flow?", vol_flow != 0.0 <m ** 3 / s>)
+
+## ----------------------------------------------------------
+## 4. DC Electrical Circuit Calculator (SI base units)
+## ----------------------------------------------------------
+current = 2.5 <A>
+voltage = 24.0 <kg * m ** 2 / (s ** 3 * A)>
+resistance = voltage / current
+elec_power = voltage * current
+run_time = 60.0 <s>
+charge = current * run_time
+energy_used = elec_power * run_time
+
+printl("--- 4. DC Circuits ---")
+printl("Resistance (ohm in SI):", resistance)
+printl("Electrical power (W in SI):", elec_power)
+printl("Charge (C = A*s):", charge, "| Energy (J):", energy_used)
+
+## ----------------------------------------------------------
+## 5. Ideal Gas & Optics Calculator (K, mol, cd)
+## ----------------------------------------------------------
+n_moles = 2.0 <mol>
+temp = 300.0 <K>
+volume = 0.05 <m ** 3>
+r_gas = 8.3144626 <kg * m ** 2 / (s ** 2 * K * mol)>
+gas_pressure = n_moles * r_gas * temp / volume
+
+raw_intensity = 400.0
+intensity = raw_intensity <cd>
+source_dist = 2.0 <m>
+illuminance = intensity / source_dist ** 2
+
+## Unary plus / minus and semicolon-separated statements
+neg_shift = -depth; pos_shift = +depth
+net_shift = neg_shift + pos_shift
+
+printl("--- 5. Thermodynamics & Optics ---")
+printl("Gas pressure (Pa in SI):", gas_pressure)
+printl("Illuminance (cd/m^2):", illuminance)
+printl("Shift cancelled?", net_shift == 0.0 <m>)
+printl("Safe tank pressure (< 200 kPa)?", gas_pressure < 200000.0 <kg / (m * s ** 2)>)
